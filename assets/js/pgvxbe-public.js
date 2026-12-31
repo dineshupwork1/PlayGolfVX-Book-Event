@@ -59,6 +59,21 @@
 	function showError(msg) {
 		$('#pgvxbe-error-banner').text(msg).show();
 	}
+	function showSectionError(substep, msg) {
+		clearErrors();
+		var $section = $('#pgvxbe-substep-' + substep);
+		var $header = $section.find('.pgvxbe-details-header, .pgvxbe-banner-header').first();
+		var $err = $section.find('.pgvxbe-section-error');
+		if (!$err.length) {
+			$err = $('<p class="pgvxbe-section-error" role="alert"></p>');
+			if ($header.length) $header.after($err);
+			else $section.prepend($err);
+		}
+		$err.text(msg).prop('hidden', false);
+		if ($err[0] && $err[0].scrollIntoView) {
+			$err[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		}
+	}
 	function showContactError(msg) {
 		var $el = $('#pgvxbe-contact-error');
 		if ($el.length) {
@@ -70,6 +85,7 @@
 	function clearErrors() {
 		$('#pgvxbe-error-banner').hide().text('');
 		$('#pgvxbe-contact-error').prop('hidden', true).text('');
+		$('.pgvxbe-section-error').prop('hidden', true).text('');
 	}
 	function showLoading(message) {
 		$('#pgvxbe-loading-text, #pgvxbe-loading .pgvxbe-loading-text').text(message || 'Loading packages…');
@@ -131,15 +147,12 @@
 	}
 
 	function stepHeader(title, backTo) {
+		var back = backTo
+			? '<button type="button" class="pgvxbe-back" data-to="' + backTo + '">← BACK</button>'
+			: '';
 		return '<div class="pgvxbe-details-header">' +
 			'<h1 class="pgvxbe-h1">' + title + '</h1>' +
-			'<button type="button" class="pgvxbe-back" data-to="' + backTo + '">← BACK</button>' +
-			'</div>';
-	}
-
-	function bannerBackHeader(backTo) {
-		return '<div class="pgvxbe-banner-header">' +
-			'<button type="button" class="pgvxbe-back pgvxbe-banner-back" data-to="' + backTo + '">← BACK</button>' +
+			back +
 			'</div>';
 	}
 
@@ -232,14 +245,12 @@
 		if (opts.scroll) {
 			var $target = $('#pgvxbe-substep-' + target);
 			if ($target.length && $target.offset()) {
-				setTimeout(function () {
-					var top = Math.max(0, $target.offset().top - 80);
-					pinPriceBarBottom(true);
-					$('html, body').stop(true).animate({ scrollTop: top }, 300, function () {
-						pinPriceBarBottom(false);
-						syncPriceBarPosition();
-					});
-				}, 50);
+				var top = Math.max(0, $target.offset().top - 80);
+				pinPriceBarBottom(true);
+				$('html, body').stop(true).animate({ scrollTop: top }, 160, function () {
+					pinPriceBarBottom(false);
+					syncPriceBarPosition();
+				});
 			}
 		}
 	}
@@ -251,8 +262,9 @@
 	}
 
 	function updateSummaryBar() {
-		// Summary info is only shown on Contact Info (step 3).
-		if (getActiveStep() !== 3 || !state.preferred_date) {
+		// Same summary position on Contact Info and Confirm.
+		var step = getActiveStep();
+		if ((step !== 3 && step !== 4) || !state.preferred_date) {
 			$('#pgvxbe-summary-bar').hide().empty();
 			return;
 		}
@@ -306,6 +318,7 @@
 		var vw = window.innerWidth || document.documentElement.clientWidth;
 		var gap = vw <= 480 ? 8 : (vw <= 800 ? 12 : 16);
 		var priceMax = 578;
+		var footer = document.querySelector('footer, #colophon, .site-footer');
 		var wrapRect = wrap.getBoundingClientRect();
 		// Align with the active content grid / step, falling back to the form wrap.
 		var alignEl = wrap.querySelector(
@@ -322,11 +335,13 @@
 		var available = Math.min(wrapRect.right, vw - gap) - left;
 		var maxWidth = Math.min(priceMax, Math.max(0, available));
 
-		// Stay pinned to the viewport bottom-left while browsing / animating steps.
-		// Only lift when the form bottom rises into the footer (and not during step scroll).
-		var bottom = gap;
-		if (!priceBarPinned && wrapRect.bottom < window.innerHeight - gap) {
-			bottom = window.innerHeight - wrapRect.bottom + gap;
+		// Flush with the viewport bottom until the footer enters, then rise with the footer.
+		var bottom = 0;
+		if (!priceBarPinned) {
+			var stopTop = footer ? footer.getBoundingClientRect().top : wrapRect.bottom;
+			if (stopTop < window.innerHeight) {
+				bottom = Math.max(0, window.innerHeight - stopTop);
+			}
 		}
 
 		var inView = wrapRect.bottom > gap && wrapRect.top < window.innerHeight - gap;
@@ -366,6 +381,10 @@
 				(state.food_package_title ? '<div class="pgvxbe-breakdown-row"><span class="pgvxbe-breakdown-label">FOOD PACKAGE</span><div class="pgvxbe-breakdown-values"><strong>' + escapeHtml(state.food_package_title) + '</strong><em>' + money(state.food_total) + '</em></div></div>' : '') +
 				(hasBeverageChoice() && beverageDisplayTitle() ? '<div class="pgvxbe-breakdown-row"><span class="pgvxbe-breakdown-label">BEVERAGE PACKAGE</span><div class="pgvxbe-breakdown-values"><strong>' + escapeHtml(beverageDisplayTitle()) + '</strong><em>' + money(state.beverage_total) + '</em></div></div>' : '') +
 				'</div>' +
+				'<ul class="pgvxbe-price-notes">' +
+				'<li>Rental clubs are included but limited in availability. We recommend bringing your own clubs.</li>' +
+				'<li>No golf experience necessary, Our games and simulators make it easy for everyone to join in.</li>' +
+				'</ul>' +
 				'<div class="pgvxbe-price-foot">' +
 				'<div class="pgvxbe-price-foot-main"><p class="pgvxbe-price-total">' + money(state.grand_total) + '</p><div class="pgvxbe-price-caption">Total Price</div></div>' +
 				toggle +
@@ -385,7 +404,7 @@
 		$bar
 			.toggleClass('is-expanded', !!state.priceExpanded)
 			.html(html)
-			.css({ display: 'block', position: 'fixed', top: 'auto', bottom: '16px' });
+			.css({ display: 'block', position: 'fixed', top: 'auto', bottom: '0' });
 		if (!alreadyReady) $bar.removeClass('is-ready');
 		$('#pgvxbe-booking-form').addClass('has-price-bar');
 		syncPriceBarPosition();
@@ -812,7 +831,7 @@
 	function renderFoodStep() {
 		var isBanner = state.food_packages.length === 1 && !hasBeverageStep();
 		$('#pgvxbe-substep-2b').html(
-			(isBanner ? bannerBackHeader('2a') : stepHeader('FOOD PACKAGE', '2a')) +
+			(isBanner ? '' : stepHeader('FOOD PACKAGE')) +
 			renderPackages('food', state.food_packages) +
 			foodContinueMarkup()
 		);
@@ -825,13 +844,13 @@
 	}
 
 	function loadFood() {
-		showPackagePlaceholder('2b', 'FOOD PACKAGE', '2a');
-		$.when(
-			ajax('pgvxbe_get_food_packages', packageRequest()),
-			ajax('pgvxbe_get_bev_packages', packageRequest())
-		).done(function (foodRes, bevRes) {
-			var food = foodRes[0];
-			var bev = bevRes[0];
+		showPackagePlaceholder('2b', 'FOOD PACKAGE');
+		ajax('pgvxbe_get_bev_packages', packageRequest()).done(function (bev) {
+			if (bev && bev.success && bev.data && bev.data.packages) {
+				state.beverage_packages = bev.data.packages;
+			}
+		});
+		ajax('pgvxbe_get_food_packages', packageRequest()).done(function (food) {
 			hideLoading();
 			if (!food || !food.success) {
 				showError((food && food.data && food.data.message) || 'Unable to load food packages.');
@@ -839,7 +858,6 @@
 			}
 			state.food_packages = food.data.packages || [];
 			state.pricing_tier = food.data.pricing_tier;
-			state.beverage_packages = (bev && bev.success && bev.data && bev.data.packages) ? bev.data.packages : [];
 			renderFoodStep();
 		}).fail(function () {
 			hideLoading();
@@ -857,7 +875,7 @@
 		updateSummaryBar();
 		var isBanner = state.food_packages.length === 1 && !hasBeverageStep();
 		$('#pgvxbe-substep-2b').html(
-			(isBanner ? bannerBackHeader('2a') : stepHeader('FOOD PACKAGE', '2a')) +
+			(isBanner ? '' : stepHeader('FOOD PACKAGE')) +
 			renderPackages('food', state.food_packages) +
 			foodContinueMarkup()
 		);
@@ -868,7 +886,11 @@
 			skipBeverageToContact();
 			return;
 		}
-		showPackagePlaceholder('2c', 'BEVERAGE PACKAGE', '2b');
+		if (state.beverage_packages.length) {
+			renderBevStep(true);
+			return;
+		}
+		showPackagePlaceholder('2c', 'BEVERAGE PACKAGE');
 		ajax('pgvxbe_get_bev_packages', packageRequest()).done(function (res) {
 			hideLoading();
 			state.beverage_packages = (res.success && res.data.packages) ? res.data.packages : [];
@@ -884,7 +906,7 @@
 	}
 
 	function bevStepHtml() {
-		return stepHeader('BEVERAGE PACKAGE', '2b') +
+		return stepHeader('BEVERAGE PACKAGE') +
 			renderPackages('bev', state.beverage_packages) +
 			'<div class="pgvxbe-actions-row"><button type="button" class="pgvxbe-btn pgvxbe-btn-primary" id="pgvxbe-bev-continue">CONTINUE →</button></div>';
 	}
@@ -1000,6 +1022,7 @@
 			'</div>' + payment
 		);
 		showStep(4);
+		updateSummaryBar();
 		updatePriceBar();
 		pinPriceBarBottom(true);
 		$('html, body').stop(true).animate({ scrollTop: $('#pgvxbe-booking-form').offset().top - 50 }, 300, function () {
@@ -1227,9 +1250,9 @@
 		clearErrors();
 		state.preferred_date = $('#pgvxbe-date').val();
 		state.num_guests = Number($('#pgvxbe-guests').val());
-		if (!state.preferred_date) return showError('Please select a preferred date.');
-		if (!state.preferred_time || !state.duration_hours) return showError('Please select a preferred time.');
-		if (!state.num_guests || state.num_guests < 1) return showError('Please enter the number of guests.');
+		if (!state.preferred_date) return showSectionError('2a', 'Please select a preferred date.');
+		if (!state.preferred_time || !state.duration_hours) return showSectionError('2a', 'Please select a preferred time.');
+		if (!state.num_guests || state.num_guests < 1) return showSectionError('2a', 'Please enter the number of guests.');
 		recalcFromState();
 		loadFood();
 	});
@@ -1240,7 +1263,7 @@
 	$(document).on('click', '#pgvxbe-food-continue', function (e) {
 		e.stopPropagation();
 		clearErrors();
-		if (!state.food_package_id) return showError('Please select a food package.');
+		if (!state.food_package_id) return showSectionError('2b', 'Please select a food package.');
 		if (!hasBeverageStep()) {
 			skipBeverageToContact();
 			return;
@@ -1253,7 +1276,7 @@
 	});
 	$(document).on('click', '#pgvxbe-bev-continue', function () {
 		clearErrors();
-		if (!hasBeverageChoice()) return showError('Please select a drink package.');
+		if (!hasBeverageChoice()) return showSectionError('2c', 'Please select a drink package.');
 		if (!isAltBeverageOption()) state.beverage_option = 'continue';
 		recalcFromState();
 		goContact();

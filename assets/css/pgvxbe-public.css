@@ -778,7 +778,7 @@
 .pgvxbe-price-bar {
 	position: fixed;
 	left: 16px;
-	bottom: 16px;
+	bottom: 0;
 	top: auto;
 	z-index: 100;
 	margin: 0;
@@ -995,6 +995,26 @@
 	color: #000;
 }
 .pgvxbe-error-banner, .pgvxbe-error-message { color: #fa755a; margin: 8px 0; }
+.pgvxbe-section-error {
+	color: #fa755a;
+	margin: -24px 0 20px;
+	font-family: var(--pgvxbe-font-body);
+	font-size: 14px;
+	font-weight: 700;
+}
+.pgvxbe-price-notes {
+	margin: 14px 0 0;
+    padding: 0 0 0 18px;
+    color: #fff;
+    font-family: var(--pgvxbe-font-body);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #8a8a8a;
+}
+.pgvxbe-price-notes li + li {
+	margin-top: 6px;
+}
 .pgvxbe-thankyou {
 	display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1213,7 +1233,7 @@
 		padding: 24px 20px;
 		border-radius: 14px;
 		left: 12px;
-		bottom: 12px;
+		bottom: 0;
 		width: min(var(--pgvxbe-price-max), calc(100vw - 24px));
 	}
 	.pgvxbe-form-wrap.has-price-bar {
@@ -1267,7 +1287,7 @@
 	.pgvxbe-price-bar {
 		padding: 20px 16px;
 		left: 8px;
-		bottom: 8px;
+		bottom: 0;
 		width: min(var(--pgvxbe-price-max), calc(100vw - 16px));
 	}
 	.pgvxbe-price-head,
