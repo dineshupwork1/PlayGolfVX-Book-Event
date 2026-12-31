@@ -1,3 +1,7 @@
+section#brxe-93b1b6{
+	background-color: #1a1a1a !important;
+}
+
 .pgvxbe-form-wrap {
 	--pgvxbe-yellow: #FFCD00;
 	--pgvxbe-gold: #FFCD00;
@@ -249,8 +253,8 @@
 .pgvxbe-details-header {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
+	justify-content: flex-start;
+	gap: 30px;
 	margin-bottom: 40px;
 }
 .pgvxbe-details-header:has(+ .pgvxbe-subhead),
@@ -258,8 +262,11 @@
 	margin-bottom: 8px;
 }
 .pgvxbe-details-header .pgvxbe-h1 {
-	flex: 1;
+	flex: 0 1 auto;
 	margin: 0;
+}
+.pgvxbe-details-header .pgvxbe-back {
+	margin-left: auto;
 }
 .pgvxbe-details-grid {
 	display: grid;
@@ -997,10 +1004,14 @@
 .pgvxbe-error-banner, .pgvxbe-error-message { color: #fa755a; margin: 8px 0; }
 .pgvxbe-section-error {
 	color: #fa755a;
-	margin: -24px 0 20px;
+	margin: 0;
 	font-family: var(--pgvxbe-font-body);
 	font-size: 14px;
 	font-weight: 700;
+	line-height: 1.3;
+}
+.pgvxbe-details-header .pgvxbe-section-error {
+	flex: 0 1 auto;
 }
 .pgvxbe-price-notes {
 	margin: 14px 0 0;
@@ -1150,7 +1161,7 @@
 	.pgvxbe-subhead { max-width: none; }
 	.pgvxbe-details-header {
 		flex-wrap: wrap;
-		gap: 12px;
+		gap: 30px;
 	}
 	.pgvxbe-price-bar {
 		padding: 28px 28px;

@@ -62,11 +62,11 @@
 	function showSectionError(substep, msg) {
 		clearErrors();
 		var $section = $('#pgvxbe-substep-' + substep);
-		var $header = $section.find('.pgvxbe-details-header, .pgvxbe-banner-header').first();
+		var $heading = $section.find('h1.pgvxbe-h1').first();
 		var $err = $section.find('.pgvxbe-section-error');
 		if (!$err.length) {
-			$err = $('<p class="pgvxbe-section-error" role="alert"></p>');
-			if ($header.length) $header.after($err);
+			$err = $('<span class="pgvxbe-section-error" role="alert"></span>');
+			if ($heading.length) $heading.after($err);
 			else $section.prepend($err);
 		}
 		$err.text(msg).prop('hidden', false);
@@ -1013,6 +1013,7 @@
 				'</div></div></div>';
 		}
 		$('#pgvxbe-step-4').html(
+			stepHeader('CONFIRM YOUR BOOKING', 'step3') +
 			'<div class="pgvxbe-contact-grid">' +
 			'<div class="pgvxbe-field"><label>FIRST NAME *</label><input id="pgvxbe-first-c" value="' + escapeHtml(state.first_name) + '"></div>' +
 			'<div class="pgvxbe-field"><label>LAST NAME *</label><input id="pgvxbe-last-c" value="' + escapeHtml(state.last_name) + '"></div>' +
@@ -1454,6 +1455,9 @@
 			} else {
 				showSubstep('2c', { clearLater: true, scroll: true });
 			}
+		} else if (to === 'step3') {
+			collectContact('-c');
+			goContact();
 		}
 	});
 
